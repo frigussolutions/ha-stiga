@@ -122,10 +122,12 @@ The protocol knowledge comes from Matthew Gream's reverse-engineered
 port and adaptation of the protocol elements it needs; the web interface, analysis tools and
 command-line tools are only in stiga-api.
 
-stiga-api itself is licensed CC BY-NC-SA 4.0. Matthew Gream has granted this integration a
-permanent licence for this derived work under the **[MIT licence](LICENSE)**, on the condition
-that the attribution and the link back to his project stay — please keep them in any fork. He
-also agreed to the integration downloading the client certificate from his repository.
+stiga-api itself is licensed CC BY-NC-SA 4.0. Matthew Gream, its copyright owner, has granted
+this integration — including future corrections and improvements — a perpetual, worldwide,
+non-revocable licence under the terms of the **[MIT licence](LICENSE)**, and permission to
+download the client certificate from his repository, both on the condition that user-visible
+attribution to his project stays — please keep it in any fork. His confirmation is public:
+[matthewgream/stiga-api#9](https://github.com/matthewgream/stiga-api/issues/9#issuecomment-6389696373).
 
 The integration icon is `robot-mower` from [Material Design Icons](https://pictogrammers.com/library/mdi/)
 (Apache-2.0).
