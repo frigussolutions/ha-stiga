@@ -40,6 +40,9 @@ AUTH_ERRORS = {
     "USER_DISABLED",
 }
 TOKEN_REFRESH_MARGIN = 600
+# After a failed login (cloud unreachable) wait this long before the next, doubling up to the max.
+LOGIN_BACKOFF_MIN = 60
+LOGIN_BACKOFF_MAX = 3600
 
 
 class StigaError(Exception):
@@ -73,11 +76,20 @@ class StigaAuth:
         self._password = password
         self._token: str | None = None
         self._expires = 0.0
+        # Set once the password is refused: no more logins until reauth replaces this object.
+        self.rejected = False
+        self._failures = 0
+        self._retry_at = 0.0
 
     @property
     def needs_refresh(self) -> bool:
         """Token is missing or about to expire."""
         return self._token is None or time.monotonic() > self._expires - TOKEN_REFRESH_MARGIN
+
+    @property
+    def can_retry(self) -> bool:
+        """A login may be attempted: the password was not refused and no backoff is running."""
+        return not self.rejected and time.monotonic() >= self._retry_at
 
     async def async_get_token(self) -> str:
         """Return a valid ID token, logging in when needed."""
@@ -87,6 +99,20 @@ class StigaAuth:
         return self._token
 
     async def _async_login(self) -> None:
+        try:
+            await self._async_login_once()
+        except InvalidAuth:
+            self.rejected = True
+            raise
+        except CannotConnect:
+            self._failures += 1
+            backoff = min(LOGIN_BACKOFF_MIN * 2 ** (self._failures - 1), LOGIN_BACKOFF_MAX)
+            self._retry_at = time.monotonic() + backoff
+            raise
+        self._failures = 0
+        self._retry_at = 0.0
+
+    async def _async_login_once(self) -> None:
         payload = {"email": self._email, "password": self._password, "returnSecureToken": True}
         try:
             async with self._session.post(

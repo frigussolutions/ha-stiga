@@ -16,7 +16,7 @@ from homeassistant.helpers.event import async_call_later, async_track_time_inter
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
-from .api import StigaAuth, StigaError, StigaMqtt, robot_broker
+from .api import InvalidAuth, StigaAuth, StigaError, StigaMqtt, robot_broker
 from .const import (
     COMMAND_ACK_TIMEOUT,
     CONF_BLOCKS,
@@ -123,11 +123,16 @@ class StigaCoordinator(DataUpdateCoordinator[StigaState]):
         return self._mqtt.connected and updated is not None and dt_util.utcnow() - updated < STALE_AFTER
 
     async def _async_tick(self, now: datetime) -> None:
-        if self.auth.needs_refresh:
+        # The auth is shared by all robots of the account: once refused, or while backing off
+        # after a failed login, no robot tries again.
+        if self.auth.needs_refresh and self.auth.can_retry:
             try:
                 self._mqtt.update_token(await self.auth.async_get_token())
+            except InvalidAuth as err:
+                _LOGGER.warning("STIGA.GO password refused, re-authentication needed: %s", err)
+                self.config_entry.async_start_reauth(self.hass)
             except StigaError as err:
-                _LOGGER.warning("STIGA token refresh failed: %s", err)
+                _LOGGER.warning("STIGA token refresh failed, retrying later: %s", err)
         self._ticks += 1
         if self.data.is_active or self._ticks % IDLE_POLL_TICKS == 0:
             self._request("STATUS")
