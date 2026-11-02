@@ -36,9 +36,10 @@ the pause ends.
 
 ### HACS (recommended)
 
-1. HACS → ⋮ → **Custom repositories** → add `https://github.com/frigussolutions/ha-stiga`,
-   category **Integration**.
-2. Install **STIGA Robot Mower** and restart Home Assistant.
+[![Open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=frigussolutions&repository=ha-stiga&category=integration)
+
+1. In HACS, search for **STIGA Robot Mower** and download it.
+2. Restart Home Assistant.
 
 ### Manual
 
